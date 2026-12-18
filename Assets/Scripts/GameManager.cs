@@ -38,6 +38,13 @@ public class GameManager : MonoBehaviour
     [Tooltip("Pause between the hole evaporating and the panel appearing, so the player sees what happened.")]
     [SerializeField] private float gameOverDelay = 0.75f;
 
+    [Header("Feedback")]
+    [Tooltip("Optional. Found on (or added to) the main camera if left empty.")]
+    [SerializeField] private CameraShake cameraShake;
+    [Tooltip("Shake strength when antimatter hits the black hole. 1 = full strength.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float antimatterShake = 0.6f;
+
     private int score;
     private bool waitingToStart;
     private bool isPaused;
@@ -48,12 +55,23 @@ public class GameManager : MonoBehaviour
         // Android defaults to 30 fps, which makes swiping feel sluggish.
         Application.targetFrameRate = 60;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+        // So the shake works without any Inspector setup.
+        if (cameraShake == null && Camera.main != null)
+        {
+            cameraShake = Camera.main.GetComponent<CameraShake>();
+            if (cameraShake == null)
+            {
+                cameraShake = Camera.main.gameObject.AddComponent<CameraShake>();
+            }
+        }
     }
 
     private void OnEnable()
     {
         blackHole.Swallowed += OnSwallowed;
         blackHole.BankShot += OnBankShot;
+        blackHole.AntimatterHit += OnAntimatterHit;
         blackHole.Evaporated += OnEvaporated;
         pauseButton.onClick.AddListener(Pause);
     }
@@ -62,6 +80,7 @@ public class GameManager : MonoBehaviour
     {
         blackHole.Swallowed -= OnSwallowed;
         blackHole.BankShot -= OnBankShot;
+        blackHole.AntimatterHit -= OnAntimatterHit;
         blackHole.Evaporated -= OnEvaporated;
         pauseButton.onClick.RemoveListener(Pause);
     }
@@ -159,6 +178,14 @@ public class GameManager : MonoBehaviour
     {
         score += Mathf.RoundToInt(massGained);
         UpdateScoreText();
+    }
+
+    private void OnAntimatterHit(float massLost)
+    {
+        if (cameraShake != null)
+        {
+            cameraShake.AddTrauma(antimatterShake);
+        }
     }
 
     private void OnBankShot(SpaceObject spaceObject, int bumps)

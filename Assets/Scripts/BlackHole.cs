@@ -38,6 +38,8 @@ public class BlackHole : MonoBehaviour
     public event Action<SpaceObject, float> Swallowed;
     // The object swallowed and how many bumps it took to get there.
     public event Action<SpaceObject, int> BankShot;
+    // Antimatter reached the hole. Passes the mass it removed.
+    public event Action<float> AntimatterHit;
     public event Action Evaporated;
 
     private void Start()
@@ -89,6 +91,7 @@ public class BlackHole : MonoBehaviour
         if (antimatter != null)
         {
             // Antimatter always hurts, even if the player didn't swipe it in.
+            AntimatterHit?.Invoke(antimatter.MassLoss);
             ChangeMass(-antimatter.MassLoss);
         }
         else if (spaceObject.IsFlicked)
