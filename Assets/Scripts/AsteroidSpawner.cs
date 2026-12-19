@@ -13,6 +13,8 @@ public class AsteroidSpawner : MonoBehaviour
         [Min(0f)] public float weight = 1f;
         [Tooltip("Seconds into the round before this object can start spawning.")]
         [Min(0f)] public float unlockTime = 0f;
+        [Tooltip("Multiplies this object's speed. 1 = normal, 2.5 = two and a half times as fast.")]
+        [Min(0.1f)] public float speedMultiplier = 1f;
     }
 
     [SerializeField] private SpawnEntry[] spawnTable;
@@ -49,10 +51,10 @@ public class AsteroidSpawner : MonoBehaviour
 
         if (elapsed >= nextSpawnTime)
         {
-            SpaceObject prefab = PickPrefab();
-            if (prefab != null)
+            SpawnEntry entry = PickEntry();
+            if (entry != null)
             {
-                Spawn(prefab);
+                Spawn(entry);
             }
 
             float t = Mathf.Clamp01(elapsed / rampDuration);
@@ -61,7 +63,7 @@ public class AsteroidSpawner : MonoBehaviour
     }
 
     // Weighted random pick among the entries that are unlocked at the current time.
-    private SpaceObject PickPrefab()
+    private SpawnEntry PickEntry()
     {
         float totalWeight = 0f;
         foreach (SpawnEntry entry in spawnTable)
@@ -83,7 +85,7 @@ public class AsteroidSpawner : MonoBehaviour
             roll -= entry.weight;
             if (roll <= 0f)
             {
-                return entry.prefab;
+                return entry;
             }
         }
 
@@ -95,7 +97,7 @@ public class AsteroidSpawner : MonoBehaviour
         return entry.prefab != null && entry.weight > 0f && elapsed >= entry.unlockTime;
     }
 
-    private void Spawn(SpaceObject prefab)
+    private void Spawn(SpawnEntry entry)
     {
         // Recomputed every spawn so it stays correct on any aspect ratio.
         float halfHeight = cam.orthographicSize;
@@ -121,9 +123,12 @@ public class AsteroidSpawner : MonoBehaviour
             Random.Range(-halfWidth, halfWidth) * targetArea,
             Random.Range(-halfHeight, halfHeight) * targetArea);
 
-        Vector2 velocity = (target - spawnPos).normalized * Random.Range(minSpeed, maxSpeed);
+        // An entry left at 0 would spawn asteroids that never move, so treat that as normal speed.
+        float multiplier = entry.speedMultiplier > 0f ? entry.speedMultiplier : 1f;
+        float speed = Random.Range(minSpeed, maxSpeed) * multiplier;
+        Vector2 velocity = (target - spawnPos).normalized * speed;
 
-        SpaceObject spawned = Instantiate(prefab, spawnPos, Quaternion.identity);
+        SpaceObject spawned = Instantiate(entry.prefab, spawnPos, Quaternion.identity);
         spawned.Launch(velocity);
     }
 }
